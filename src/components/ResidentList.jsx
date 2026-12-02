@@ -23,7 +23,14 @@ function Field({ label, children }) {
   );
 }
 
-function ResidentForm({ initial, onSubmit, onCancel, submitLabel }) {
+function smsConsentNote(r) {
+  if (!r || !r.familyPhone) return null;
+  if (r.familySmsConfirmed) return "SMS updates confirmed — the family contact replied YES.";
+  if (r.familySmsOptInSentAt) return "Opt-in text sent — SMS updates start once the family contact replies YES.";
+  return "SMS opt-in text not yet sent.";
+}
+
+function ResidentForm({ initial, consentNote, onSubmit, onCancel, submitLabel }) {
   const [data, setData] = useState(initial);
   const set = (k) => (e) => setData({ ...data, [k]: e.target.value });
 
@@ -56,6 +63,9 @@ function ResidentForm({ initial, onSubmit, onCancel, submitLabel }) {
         </Field>
         <Field label="Family phone">
           <input className="input" type="tel" placeholder="for SMS updates" value={data.familyPhone} onChange={set("familyPhone")} />
+          {consentNote && (
+            <p className="section-note" style={{ marginTop: "4px", marginBottom: 0 }}>{consentNote}</p>
+          )}
         </Field>
       </div>
       <Field label="Medical info">
@@ -79,6 +89,7 @@ export default function ResidentList() {
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editInitial, setEditInitial] = useState(null);
+  const [editConsentNote, setEditConsentNote] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
 
   const load = async () => {
@@ -120,6 +131,7 @@ export default function ResidentList() {
         familyPhone: r.familyPhone || "",
         notes: r.notes || "",
       });
+      setEditConsentNote(smsConsentNote(r));
       setEditingId(id);
     } catch (e) {
       setError(e.message);
@@ -171,6 +183,7 @@ export default function ResidentList() {
         <ResidentForm
           key={editingId}
           initial={editInitial}
+          consentNote={editConsentNote}
           onSubmit={saveEdit}
           onCancel={() => setEditingId(null)}
           submitLabel="Save changes"

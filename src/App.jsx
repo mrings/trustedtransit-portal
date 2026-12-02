@@ -233,6 +233,16 @@ function App() {
   if (isCompanyAdmin) {
     return (
       <SimpleShell title="Transportation Company" email={user?.email} onLogout={doLogout}>
+        {isSuperAdmin && (
+          <div className="alert alert-info">
+            <span>
+              Support mode — acting as <strong>{me.transportCompanyName || "this company"}</strong>'s admin.
+            </span>
+            <button className="button sm" onClick={handleExitSupport} disabled={exitingSupport}>
+              {exitingSupport ? "Exiting…" : "Exit"}
+            </button>
+          </div>
+        )}
         <CompanyAdmin me={me} />
       </SimpleShell>
     );

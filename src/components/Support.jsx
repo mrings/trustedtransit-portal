@@ -82,7 +82,7 @@ const COMPANY_STATUSES = ["pending", "active", "rejected"];
 const DRIVER_STATUSES = ["pending", "approved", "rejected"];
 const STATUS_BADGE = { pending: "badge-warning", active: "badge-success", approved: "badge-success", rejected: "badge-danger" };
 
-function CompaniesPanel() {
+function CompaniesPanel({ onChange }) {
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -112,6 +112,20 @@ function CompaniesPanel() {
     }
   };
 
+  const impersonate = async (c) => {
+    if (!window.confirm(`Log in as the admin of "${c.name}"?`)) return;
+    setBusyId(c.id);
+    setError("");
+    try {
+      await api.impersonateCompany(c.id);
+      await onChange();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   if (loading) return <p className="muted">Loading…</p>;
   if (companies.length === 0) return <p className="muted">No transportation companies have registered yet.</p>;
 
@@ -127,6 +141,7 @@ function CompaniesPanel() {
               <th>Domains</th>
               <th>Drivers</th>
               <th>Vetting</th>
+              <th></th>
               <th></th>
             </tr>
           </thead>
@@ -152,6 +167,11 @@ function CompaniesPanel() {
                       <option key={s} value={s}>{s}</option>
                     ))}
                   </select>
+                </td>
+                <td>
+                  <button className="button sm" disabled={busyId === c.id} onClick={() => impersonate(c)}>
+                    {busyId === c.id ? "Switching…" : "Log in as admin"}
+                  </button>
                 </td>
               </tr>
             ))}
@@ -257,6 +277,7 @@ function DriversPanel() {
 function AuditLogPanel() {
   const ACTION_LABELS = {
     impersonate_facility: "Logged in as facility admin",
+    impersonate_company: "Logged in as company admin",
     exit_impersonation: "Exited impersonation",
     vet_driver: "Vetted driver",
     vet_company: "Vetted company",
@@ -327,7 +348,7 @@ export default function Support({ onChange }) {
         ))}
       </div>
       {tab === "facilities" && <FacilitiesPanel onChange={onChange} />}
-      {tab === "companies" && <CompaniesPanel />}
+      {tab === "companies" && <CompaniesPanel onChange={onChange} />}
       {tab === "drivers" && <DriversPanel />}
       {tab === "audit log" && <AuditLogPanel />}
     </div>

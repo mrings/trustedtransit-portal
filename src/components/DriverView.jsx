@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { api } from "../services/api";
+import TripMap from "./TripMap";
 
 const fmt = (iso) => {
   const d = new Date(iso);
@@ -170,6 +171,15 @@ export default function DriverView() {
               <div style={{ margin: "6px 0" }}>
                 Status: <strong>{r.status}</strong>
               </div>
+              {(r.status === "assigned" || r.status === "in_progress") && (
+                <div style={{ margin: "10px 0" }}>
+                  <TripMap
+                    pickup={r.pickupLat != null ? { lat: r.pickupLat, lng: r.pickupLng } : null}
+                    destination={r.destinationLat != null ? { lat: r.destinationLat, lng: r.destinationLng } : null}
+                    driverLocation={sharing && profile?.locationLat != null ? { lat: profile.locationLat, lng: profile.locationLng } : null}
+                  />
+                </div>
+              )}
               <div className="row-actions">
                 {(NEXT[r.status] || []).map(([s, label]) => (
                   <button key={s} className="button sm" onClick={() => setStatus(r.id, s)}>{label}</button>

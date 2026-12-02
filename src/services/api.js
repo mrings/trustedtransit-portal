@@ -275,11 +275,11 @@ export const api = {
     if (!res.ok) throw await parseError(res);
     return res.json();
   },
-  vetDriver: async (id, status) => {
+  vetDriver: async (id, payload) => {
     const res = await fetch(`${API_BASE_URL}/support/drivers/${id}/vet`, {
       method: "POST",
       headers: await authHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(payload),
     });
     if (!res.ok) throw await parseError(res);
   },

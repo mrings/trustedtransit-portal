@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, Fragment } from "react";
 import { api } from "../services/api";
 
 function FacilitiesPanel({ onChange }) {
@@ -81,6 +81,15 @@ function FacilitiesPanel({ onChange }) {
 const COMPANY_STATUSES = ["pending", "active", "rejected"];
 const DRIVER_STATUSES = ["pending", "approved", "rejected"];
 const STATUS_BADGE = { pending: "badge-warning", active: "badge-success", approved: "badge-success", rejected: "badge-danger" };
+
+function Field({ label, children }) {
+  return (
+    <div className="field">
+      <label>{label}</label>
+      {children}
+    </div>
+  );
+}
 
 function CompaniesPanel({ onChange }) {
   const [companies, setCompanies] = useState([]);
@@ -208,11 +217,100 @@ function CompaniesPanel({ onChange }) {
   );
 }
 
+const EMPTY_VET = {
+  status: "pending",
+  criminalCheckProvider: "",
+  criminalCheckDate: "",
+  criminalCheckReference: "",
+  drivingRecordProvider: "",
+  drivingRecordDate: "",
+  drivingRecordReference: "",
+  exclusionScreeningDate: "",
+  exclusionScreeningReference: "",
+};
+
+function vetFormFromDriver(d) {
+  return {
+    status: d.backgroundCheckStatus || "pending",
+    criminalCheckProvider: d.criminalCheckProvider || "",
+    criminalCheckDate: (d.criminalCheckDate || "").slice(0, 10),
+    criminalCheckReference: d.criminalCheckReference || "",
+    drivingRecordProvider: d.drivingRecordProvider || "",
+    drivingRecordDate: (d.drivingRecordDate || "").slice(0, 10),
+    drivingRecordReference: d.drivingRecordReference || "",
+    exclusionScreeningDate: (d.exclusionScreeningDate || "").slice(0, 10),
+    exclusionScreeningReference: d.exclusionScreeningReference || "",
+  };
+}
+
+function VetForm({ data, onChange, onSubmit, onCancel, busy }) {
+  const set = (k) => (e) => onChange({ ...data, [k]: e.target.value });
+  return (
+    <tr>
+      <td colSpan={7}>
+        <div className="panel" style={{ margin: "8px 0" }}>
+          <div className="form-grid">
+            <Field label="Decision">
+              <select className="input" value={data.status} onChange={set("status")}>
+                {DRIVER_STATUSES.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <p className="section-note" style={{ marginTop: 0 }}>
+            Criminal background check (ORC 109.572) and BMV driving record are required before
+            approving — OAC 5160-15-14 names both as separate checks.
+          </p>
+          <div className="form-grid">
+            <Field label="Criminal check provider">
+              <input className="input" placeholder="e.g. Ohio BCI&I / webcheck vendor" value={data.criminalCheckProvider} onChange={set("criminalCheckProvider")} />
+            </Field>
+            <Field label="Criminal check date">
+              <input className="input" type="date" value={data.criminalCheckDate} onChange={set("criminalCheckDate")} />
+            </Field>
+            <Field label="Criminal check reference / case ID">
+              <input className="input" value={data.criminalCheckReference} onChange={set("criminalCheckReference")} />
+            </Field>
+            <Field label="BMV driving record provider">
+              <input className="input" placeholder="e.g. Ohio BMV" value={data.drivingRecordProvider} onChange={set("drivingRecordProvider")} />
+            </Field>
+            <Field label="BMV driving record date">
+              <input className="input" type="date" value={data.drivingRecordDate} onChange={set("drivingRecordDate")} />
+            </Field>
+            <Field label="BMV driving record reference">
+              <input className="input" value={data.drivingRecordReference} onChange={set("drivingRecordReference")} />
+            </Field>
+          </div>
+          <p className="section-note" style={{ marginTop: 0 }}>
+            OIG LEIE / SAM.gov exclusion screening — optional here, tracked separately since it
+            needs rechecking on an ongoing basis rather than once at hire.
+          </p>
+          <div className="form-grid">
+            <Field label="Exclusion screening date">
+              <input className="input" type="date" value={data.exclusionScreeningDate} onChange={set("exclusionScreeningDate")} />
+            </Field>
+            <Field label="Exclusion screening reference">
+              <input className="input" value={data.exclusionScreeningReference} onChange={set("exclusionScreeningReference")} />
+            </Field>
+          </div>
+          <div className="row-actions">
+            <button type="button" className="button" disabled={busy} onClick={onSubmit}>Save</button>
+            <button type="button" className="button secondary" disabled={busy} onClick={onCancel}>Cancel</button>
+          </div>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
 function DriversPanel() {
   const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
+  const [vettingId, setVettingId] = useState(null);
+  const [vetForm, setVetForm] = useState(EMPTY_VET);
 
   const load = () =>
     api
@@ -225,11 +323,28 @@ function DriversPanel() {
     load();
   }, []);
 
-  const setStatus = async (d, status) => {
-    setBusyId(d.id);
+  const startVet = (d) => {
+    setError("");
+    setVetForm(vetFormFromDriver(d));
+    setVettingId(d.id);
+  };
+
+  const submitVet = async () => {
+    setBusyId(vettingId);
     setError("");
     try {
-      await api.vetDriver(d.id, status);
+      await api.vetDriver(vettingId, {
+        status: vetForm.status,
+        criminalCheckProvider: vetForm.criminalCheckProvider,
+        criminalCheckDate: vetForm.criminalCheckDate || null,
+        criminalCheckReference: vetForm.criminalCheckReference,
+        drivingRecordProvider: vetForm.drivingRecordProvider,
+        drivingRecordDate: vetForm.drivingRecordDate || null,
+        drivingRecordReference: vetForm.drivingRecordReference,
+        exclusionScreeningDate: vetForm.exclusionScreeningDate || null,
+        exclusionScreeningReference: vetForm.exclusionScreeningReference,
+      });
+      setVettingId(null);
       await load();
     } catch (e) {
       setError(e.message);
@@ -259,31 +374,43 @@ function DriversPanel() {
           </thead>
           <tbody>
             {drivers.map((d) => (
-              <tr key={d.id}>
-                <td>{d.firstName} {d.lastName}</td>
-                <td className="muted">{d.transportCompanyName || "Independent"}</td>
-                <td>{d.phone || "—"}</td>
-                <td>{d.vehicleType || "—"} {d.vehiclePlate ? `(${d.vehiclePlate})` : ""}</td>
-                <td className="muted">{d.status}</td>
-                <td>
-                  <span className={`badge ${STATUS_BADGE[d.backgroundCheckStatus] || "badge-neutral"}`}>
-                    {d.backgroundCheckStatus}
-                  </span>
-                </td>
-                <td>
-                  <select
-                    className="input"
-                    style={{ width: "auto" }}
-                    value={d.backgroundCheckStatus}
-                    disabled={busyId === d.id}
-                    onChange={(e) => setStatus(d, e.target.value)}
-                  >
-                    {DRIVER_STATUSES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
-                </td>
-              </tr>
+              <Fragment key={d.id}>
+                <tr>
+                  <td>{d.firstName} {d.lastName}</td>
+                  <td className="muted">{d.transportCompanyName || "Independent"}</td>
+                  <td>{d.phone || "—"}</td>
+                  <td>{d.vehicleType || "—"} {d.vehiclePlate ? `(${d.vehiclePlate})` : ""}</td>
+                  <td className="muted">{d.status}</td>
+                  <td>
+                    <span className={`badge ${STATUS_BADGE[d.backgroundCheckStatus] || "badge-neutral"}`}>
+                      {d.backgroundCheckStatus}
+                    </span>
+                    {d.backgroundCheckStatus === "approved" && (
+                      <div className="muted" style={{ fontSize: "12px", marginTop: "2px" }}>
+                        Criminal: {d.criminalCheckDate ? d.criminalCheckDate.slice(0, 10) : "—"} · BMV: {d.drivingRecordDate ? d.drivingRecordDate.slice(0, 10) : "—"}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    <button
+                      className="button secondary sm"
+                      disabled={busyId === d.id}
+                      onClick={() => (vettingId === d.id ? setVettingId(null) : startVet(d))}
+                    >
+                      {vettingId === d.id ? "Close" : "Vet"}
+                    </button>
+                  </td>
+                </tr>
+                {vettingId === d.id && (
+                  <VetForm
+                    data={vetForm}
+                    onChange={setVetForm}
+                    onSubmit={submitVet}
+                    onCancel={() => setVettingId(null)}
+                    busy={busyId === d.id}
+                  />
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -291,6 +418,8 @@ function DriversPanel() {
       <p className="section-note" style={{ marginTop: "12px", marginBottom: 0 }}>
         Only drivers marked "approved" (and roster status "active") can be assigned to rides by
         any facility. New drivers default to "pending" and aren't bookable until vetted here.
+        Approving requires provider, date, and reference for both the criminal background check
+        and the BMV driving record.
       </p>
     </>
   );

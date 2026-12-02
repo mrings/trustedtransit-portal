@@ -138,6 +138,11 @@ export const api = {
     if (!res.ok) throw await parseError(res);
     return res.json();
   },
+  getCompanyRides: async (id) => {
+    const res = await fetch(`${API_BASE_URL}/companies/${id}/rides`, { headers: await authHeaders() });
+    if (!res.ok) throw await parseError(res);
+    return res.json();
+  },
 
   getDashboard: async () => {
     const res = await fetch(`${API_BASE_URL}/dashboard`, { headers: await authHeaders() });

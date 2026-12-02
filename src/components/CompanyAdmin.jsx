@@ -14,6 +14,11 @@ const FIELDS = [
 
 const EMPTY_DRIVER = { firstName: "", lastName: "", phone: "", vehicleType: "", vehiclePlate: "", email: "" };
 
+const fmt = (iso) => {
+  const d = new Date(iso);
+  return isNaN(d) ? "—" : d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+};
+
 export default function CompanyAdmin({ me }) {
   const companyId = me.transportCompanyId;
 
@@ -35,6 +40,11 @@ export default function CompanyAdmin({ me }) {
   const [newDriver, setNewDriver] = useState(EMPTY_DRIVER);
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState(EMPTY_DRIVER);
+
+  const [rides, setRides] = useState([]);
+  const [ridesMsg, setRidesMsg] = useState("");
+  const [busyRide, setBusyRide] = useState(null);
+  const [claimChoice, setClaimChoice] = useState({});
 
   const loadCompany = () =>
     api
@@ -58,19 +68,26 @@ export default function CompanyAdmin({ me }) {
   const loadDrivers = () =>
     api.getCompanyDrivers(companyId).then(setDrivers).catch((err) => setDriverMsg(err.message));
 
+  const loadRides = () =>
+    api.getCompanyRides(companyId).then(setRides).catch((err) => setRidesMsg(err.message));
+
   useEffect(() => {
     if (companyId) {
       loadCompany();
       loadDomains();
       loadDrivers();
+      loadRides();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId]);
 
-  // Keep the live-tracking map fresh without re-fetching company/domain data too.
+  // Keep the live-tracking map and available rides fresh without re-fetching company/domain data.
   useEffect(() => {
     if (!companyId) return;
-    const t = setInterval(loadDrivers, 20000);
+    const t = setInterval(() => {
+      loadDrivers();
+      loadRides();
+    }, 20000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId]);
@@ -181,6 +198,21 @@ export default function CompanyAdmin({ me }) {
       setDriverMsg(err.message);
     } finally {
       setBusyDriver(null);
+    }
+  };
+
+  const claimRide = async (rideId) => {
+    const driverId = claimChoice[rideId];
+    if (!driverId) return;
+    setBusyRide(rideId);
+    setRidesMsg("");
+    try {
+      await api.updateRide(rideId, { driverId });
+      await loadRides();
+    } catch (err) {
+      setRidesMsg(err.message);
+    } finally {
+      setBusyRide(null);
     }
   };
 
@@ -311,6 +343,71 @@ export default function CompanyAdmin({ me }) {
       <div className="card">
         <h2>Live tracking</h2>
         <DriverMap drivers={drivers} emptyMessage="None of your drivers are sharing their location right now." />
+      </div>
+
+      <div className="card">
+        <h2>Available Rides</h2>
+        <p className="section-note">
+          Unassigned rides from facilities that have added your company. Pick one of your vetted,
+          active drivers to claim a ride — the facility can still reassign it afterward.
+        </p>
+        {ridesMsg && <div className="alert alert-danger">{ridesMsg}</div>}
+        {rides.length === 0 ? (
+          <p className="muted">No unclaimed rides right now.</p>
+        ) : (
+          <div style={{ overflowX: "auto" }}>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Facility</th>
+                  <th>Resident</th>
+                  <th>Trip</th>
+                  <th>Scheduled</th>
+                  <th>Driver</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rides.map((r) => (
+                  <tr key={r.id}>
+                    <td>{r.facilityName}</td>
+                    <td>{r.residentName}</td>
+                    <td>
+                      <div>{r.pickupAddress || "—"}</div>
+                      <div className="muted">→ {r.destinationAddress || "—"}</div>
+                    </td>
+                    <td>{fmt(r.scheduledPickupTime)}</td>
+                    <td>
+                      <select
+                        className="input"
+                        style={{ width: "auto" }}
+                        value={claimChoice[r.id] || ""}
+                        disabled={busyRide === r.id}
+                        onChange={(e) => setClaimChoice({ ...claimChoice, [r.id]: e.target.value })}
+                      >
+                        <option value="">Choose a driver…</option>
+                        {drivers
+                          .filter((d) => d.status === "active" && d.backgroundCheckStatus === "approved")
+                          .map((d) => (
+                            <option key={d.id} value={d.id}>{d.firstName} {d.lastName}</option>
+                          ))}
+                      </select>
+                    </td>
+                    <td>
+                      <button
+                        className="button sm"
+                        disabled={!claimChoice[r.id] || busyRide === r.id}
+                        onClick={() => claimRide(r.id)}
+                      >
+                        {busyRide === r.id ? "Claiming…" : "Claim"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <div className="card">

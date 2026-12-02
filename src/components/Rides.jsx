@@ -255,7 +255,7 @@ export default function Rides() {
                       <option value="">— unassigned —</option>
                       {activeDrivers.map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.firstName} {d.lastName} — {d.transportCompanyName || "Independent"}
+                          {d.firstName} {d.lastName} — {d.transportCompanyName}
                         </option>
                       ))}
                       {r.driverId && !activeDrivers.some((d) => d.id === r.driverId) && (

@@ -67,7 +67,6 @@ function App() {
   const [facilities, setFacilities] = useState([]);
   const [linking, setLinking] = useState(false);
   const [linkChoice, setLinkChoice] = useState("");
-  const [becomingDriver, setBecomingDriver] = useState(false);
   const [registeringCompany, setRegisteringCompany] = useState(false);
   const [companyName, setCompanyName] = useState("");
   const [creatingCompany, setCreatingCompany] = useState(false);
@@ -127,18 +126,6 @@ function App() {
       setMeError(err.message);
     } finally {
       setLinking(false);
-    }
-  };
-
-  const handleBecomeDriver = async () => {
-    setBecomingDriver(true);
-    try {
-      await api.becomeDriver();
-      await loadMe();
-    } catch (err) {
-      setMeError(err.message);
-    } finally {
-      setBecomingDriver(false);
     }
   };
 
@@ -358,12 +345,9 @@ function App() {
                 <div className="divider">
                   <p className="section-note">
                     {signupIntent === "driver"
-                      ? "Drivers are independent — not part of any facility — and manage their own rides and location from a separate dashboard."
-                      : "Not facility staff? Drivers are independent — not part of any facility — and manage their own rides and location from a separate dashboard."}
+                      ? <>Signing in as a driver? Ask your transportation company's admin to add you to their roster using this exact email address (<strong>{user?.email}</strong>) — your account links automatically the next time you sign in.</>
+                      : <>Driving for a transportation company? Ask their admin to add you to their roster using this exact email address (<strong>{user?.email}</strong>) — your account links automatically the next time you sign in.</>}
                   </p>
-                  <button className="button secondary" onClick={handleBecomeDriver} disabled={becomingDriver}>
-                    {becomingDriver ? "Setting up…" : "I'm an independent driver"}
-                  </button>
                 </div>
               )}
 
@@ -371,7 +355,7 @@ function App() {
                 <div className="divider">
                   <p className="section-note">
                     Run a transportation company? Register it to manage your own roster of drivers —
-                    facilities can then book any of your drivers, same as independent ones.
+                    facilities can then book any of your drivers once TrustedTransit has vetted your company.
                   </p>
                   {!registeringCompany ? (
                     <button className="button secondary" onClick={() => setRegisteringCompany(true)}>

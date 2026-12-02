@@ -242,14 +242,6 @@ export const api = {
     if (!res.ok) throw await parseError(res);
   },
 
-  becomeDriver: async () => {
-    const res = await fetch(`${API_BASE_URL}/users/me/driver`, {
-      method: "POST",
-      headers: await authHeaders(),
-    });
-    if (!res.ok) throw await parseError(res);
-  },
-
   // Platform support (super admin only)
   getSupportFacilities: async () => {
     const res = await fetch(`${API_BASE_URL}/support/facilities`, { headers: await authHeaders() });

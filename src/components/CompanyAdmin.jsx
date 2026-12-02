@@ -413,8 +413,8 @@ export default function CompanyAdmin({ me }) {
       <div className="card">
         <h2>Driver roster</h2>
         <p className="section-note">
-          Facilities can book any of these drivers, same as independent ones, once TrustedTransit
-          has approved their vetting — that's a platform review, not something you can set here.
+          Facilities can book any of these drivers once TrustedTransit has approved their vetting
+          — that's a platform review, not something you can set here.
           Give a placeholder driver their email and the first time they sign into the portal with
           it, their account links to this exact roster row — no claimed domain needed.
         </p>

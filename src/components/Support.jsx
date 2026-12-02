@@ -377,7 +377,7 @@ function DriversPanel() {
               <Fragment key={d.id}>
                 <tr>
                   <td>{d.firstName} {d.lastName}</td>
-                  <td className="muted">{d.transportCompanyName || "Independent"}</td>
+                  <td className="muted">{d.transportCompanyName}</td>
                   <td>{d.phone || "—"}</td>
                   <td>{d.vehicleType || "—"} {d.vehiclePlate ? `(${d.vehiclePlate})` : ""}</td>
                   <td className="muted">{d.status}</td>

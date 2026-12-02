@@ -298,6 +298,13 @@ export const api = {
     });
     if (!res.ok) throw await parseError(res);
   },
+  deleteSupportCompany: async (id) => {
+    const res = await fetch(`${API_BASE_URL}/support/companies/${id}`, {
+      method: "DELETE",
+      headers: await authHeaders(),
+    });
+    if (!res.ok) throw await parseError(res);
+  },
   getAuditLog: async () => {
     const res = await fetch(`${API_BASE_URL}/support/audit-log`, { headers: await authHeaders() });
     if (!res.ok) throw await parseError(res);

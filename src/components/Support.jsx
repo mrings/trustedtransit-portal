@@ -126,6 +126,20 @@ function CompaniesPanel({ onChange }) {
     }
   };
 
+  const remove = async (c) => {
+    if (!window.confirm(`Permanently delete "${c.name}"? This can't be undone.`)) return;
+    setBusyId(c.id);
+    setError("");
+    try {
+      await api.deleteSupportCompany(c.id);
+      await load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   if (loading) return <p className="muted">Loading…</p>;
   if (companies.length === 0) return <p className="muted">No transportation companies have registered yet.</p>;
 
@@ -141,6 +155,7 @@ function CompaniesPanel({ onChange }) {
               <th>Domains</th>
               <th>Drivers</th>
               <th>Vetting</th>
+              <th></th>
               <th></th>
               <th></th>
             </tr>
@@ -172,6 +187,13 @@ function CompaniesPanel({ onChange }) {
                   <button className="button sm" disabled={busyId === c.id} onClick={() => impersonate(c)}>
                     {busyId === c.id ? "Switching…" : "Log in as admin"}
                   </button>
+                </td>
+                <td>
+                  {c.status === "rejected" && (
+                    <button className="button danger sm" disabled={busyId === c.id} onClick={() => remove(c)}>
+                      Delete
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -281,6 +303,7 @@ function AuditLogPanel() {
     exit_impersonation: "Exited impersonation",
     vet_driver: "Vetted driver",
     vet_company: "Vetted company",
+    delete_company: "Deleted rejected company",
   };
 
   const [entries, setEntries] = useState([]);

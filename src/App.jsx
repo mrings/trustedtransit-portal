@@ -391,7 +391,7 @@ function App() {
             </div>
           )}
 
-          {activeTab === "dashboard" && <Dashboard />}
+          {activeTab === "dashboard" && (me ? <Dashboard /> : <p className="muted">Loading…</p>)}
           {activeTab === "rides" && facilityId && <Rides />}
           {activeTab === "residents" && facilityId && <ResidentList />}
           {activeTab === "drivers" && facilityId && <DriverTracking isAdmin={isAdmin} facilityId={facilityId} />}

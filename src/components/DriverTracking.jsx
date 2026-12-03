@@ -29,12 +29,7 @@ function NearbySearch({ facilityId, onAdded }) {
     setError("");
     try {
       await api.addFacilityProvider(facilityId, body);
-      setResults((r) =>
-        r && {
-          drivers: r.drivers.filter((d) => d.id !== body.driverId),
-          companies: r.companies.filter((c) => c.id !== body.transportCompanyId),
-        }
-      );
+      setResults((r) => r && { companies: r.companies.filter((c) => c.id !== body.transportCompanyId) });
       await onAdded();
     } catch (e) {
       setError(e.message);
@@ -65,32 +60,6 @@ function NearbySearch({ facilityId, onAdded }) {
       {results && (
         <>
           <h4 style={{ marginBottom: "6px", fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-            Independent drivers
-          </h4>
-          {results.drivers.length === 0 ? (
-            <p className="section-note">
-              None in range. (Only drivers who've shared a location at least once can be placed.)
-            </p>
-          ) : (
-            <table className="data-table" style={{ marginBottom: "12px" }}>
-              <tbody>
-                {results.drivers.map((d) => (
-                  <tr key={d.id}>
-                    <td>{d.firstName} {d.lastName}</td>
-                    <td className="muted">{d.vehicleType || "—"}</td>
-                    <td className="muted">{d.distanceMiles} mi</td>
-                    <td>
-                      <button className="button sm" disabled={busyId === d.id} onClick={() => add({ driverId: d.id }, d.id)}>
-                        <IconPlus /> Add
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-
-          <h4 style={{ marginBottom: "6px", fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
             Transport companies
           </h4>
           {results.companies.length === 0 ? (
@@ -114,34 +83,6 @@ function NearbySearch({ facilityId, onAdded }) {
             </table>
           )}
         </>
-      )}
-    </div>
-  );
-}
-
-function IndependentDriverCard({ d, isAdmin, busyId, onRemove }) {
-  return (
-    <div className="panel" style={{ marginBottom: 0 }}>
-      <h3>{d.firstName} {d.lastName}</h3>
-      <p className="muted" style={{ marginBottom: "10px" }}>Independent driver</p>
-      <p><strong>Phone:</strong> {d.phone || "—"}</p>
-      <p><strong>Vehicle:</strong> {d.vehicleType || "—"} {d.vehiclePlate ? `(${d.vehiclePlate})` : ""}</p>
-      <p style={{ margin: "8px 0" }}>
-        <strong>Status:</strong>{" "}
-        <span className={`badge ${d.status === "active" ? "badge-success" : "badge-danger"}`}>{d.status}</span>
-      </p>
-      <p>
-        <strong>Vetting:</strong>{" "}
-        <span className={`badge ${STATUS_BADGE[d.backgroundCheckStatus] || "badge-neutral"}`}>
-          {d.backgroundCheckStatus}
-        </span>
-      </p>
-      {isAdmin && (
-        <div className="row-actions" style={{ marginTop: "10px" }}>
-          <button className="button danger sm" disabled={busyId === d.providerLinkId} onClick={onRemove}>
-            {busyId === d.providerLinkId ? "Removing…" : "Remove"}
-          </button>
-        </div>
       )}
     </div>
   );
@@ -182,7 +123,7 @@ function CompanyCard({ c, isAdmin, busyId, onRemove }) {
 }
 
 export default function DriverTracking({ isAdmin, facilityId }) {
-  const [data, setData] = useState({ independentDrivers: [], companies: [] });
+  const [data, setData] = useState({ companies: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
@@ -220,8 +161,8 @@ export default function DriverTracking({ isAdmin, facilityId }) {
     }
   };
 
-  const allDrivers = [...data.independentDrivers, ...data.companies.flatMap((c) => c.drivers)];
-  const isEmpty = data.independentDrivers.length === 0 && data.companies.length === 0;
+  const allDrivers = data.companies.flatMap((c) => c.drivers);
+  const isEmpty = data.companies.length === 0;
 
   return (
     <>
@@ -232,13 +173,13 @@ export default function DriverTracking({ isAdmin, facilityId }) {
       <div className="card">
         <h2>Drivers</h2>
         <p className="section-note">
-          Your facility's own picks from TrustedTransit's vetted driver/company pool — not every provider on the platform.
+          Your facility's own picks from TrustedTransit's vetted company pool — not every provider on the platform.
         </p>
         {error && <div className="alert alert-danger">{error}</div>}
 
         {isAdmin && !adding && (
           <button className="button" style={{ marginBottom: "16px" }} onClick={() => setAdding(true)}>
-            <IconPlus /> Add Driver
+            <IconPlus /> Add Company
           </button>
         )}
         {isAdmin && adding && (
@@ -256,15 +197,6 @@ export default function DriverTracking({ isAdmin, facilityId }) {
           <p className="muted">No providers added yet.</p>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "16px" }}>
-            {data.independentDrivers.map((d) => (
-              <IndependentDriverCard
-                key={d.driverId}
-                d={d}
-                isAdmin={isAdmin}
-                busyId={busyId}
-                onRemove={() => remove(d.providerLinkId, `${d.firstName} ${d.lastName}`)}
-              />
-            ))}
             {data.companies.map((c) => (
               <CompanyCard
                 key={c.companyId}
